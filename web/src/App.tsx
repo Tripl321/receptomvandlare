@@ -65,6 +65,7 @@ export default function App() {
   const [ravaraId, setRavaraId] = useState(ingredienser[1]?.id ?? "");
   const [densitet, setDensitet] = useState("");
   const [dpm, setDpm] = useState("");
+  const [sok, setSok] = useState("");
   const [dark, setDark] = useState(
     () =>
       typeof window !== "undefined" &&
@@ -96,6 +97,17 @@ export default function App() {
     }
     return [...m.entries()];
   }, []);
+
+  const filtrerade = useMemo(() => {
+    const q = sok.trim().toLowerCase();
+    if (!q) return ingredienser;
+    return ingredienser.filter(
+      (r) =>
+        r.namn.toLowerCase().includes(q) ||
+        r.id.toLowerCase().includes(q) ||
+        r.kategori.toLowerCase().includes(q),
+    );
+  }, [sok]);
 
   const nollstall = () => {
     setMangd("10");
@@ -148,7 +160,7 @@ export default function App() {
             </CardDescription>
           </CardHeader>
           <CardPanel className="space-y-4">
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="space-y-1.5">
                 <Label htmlFor="mangd">Mängd</Label>
                 <Input
@@ -156,6 +168,7 @@ export default function App() {
                   type="number"
                   min="0"
                   step="any"
+                  inputMode="decimal"
                   value={mangd}
                   onChange={(e) => setMangd(e.target.value)}
                 />
@@ -201,7 +214,7 @@ export default function App() {
               </Select>
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="space-y-1.5">
                 <Label htmlFor="densitet">Densitet (g/ml) – förifylld</Label>
                 <Input
@@ -209,7 +222,9 @@ export default function App() {
                   type="number"
                   min="0.01"
                   step="any"
-                  value={densitet || String(ravara.densitet)}
+                  inputMode="decimal"
+                  value={densitet}
+                  placeholder={String(ravara.densitet)}
                   onChange={(e) => setDensitet(e.target.value)}
                 />
               </div>
@@ -220,7 +235,9 @@ export default function App() {
                   type="number"
                   min="1"
                   step="any"
-                  value={dpm || String(ravara.droppar_per_ml ?? standard.droppar_per_ml)}
+                  inputMode="decimal"
+                  value={dpm}
+                  placeholder={String(ravara.droppar_per_ml ?? standard.droppar_per_ml)}
                   onChange={(e) => setDpm(e.target.value)}
                 />
               </div>
@@ -228,11 +245,14 @@ export default function App() {
 
             <Separator />
 
-            <div className="bg-primary text-primary-foreground rounded-xl p-4">
+            <div
+              className="bg-primary text-primary-foreground rounded-xl p-4"
+              aria-live="polite"
+            >
               <p className="mb-3 text-xs font-medium tracking-wide uppercase opacity-70">
                 Resultat
               </p>
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-3">
                 {(
                   [
                     ["g", "gram (g)", resultat.g],
@@ -289,9 +309,22 @@ export default function App() {
         <Card className="mt-6">
           <CardHeader>
             <CardTitle>Alla råvaror</CardTitle>
-            <CardDescription>Densitet (g/ml) och droppar/ml.</CardDescription>
+            <CardDescription>
+              {filtrerade.length} av {ingredienser.length} råvaror – densitet
+              (g/ml) och droppar/ml.
+            </CardDescription>
           </CardHeader>
-          <CardPanel>
+          <CardPanel className="space-y-4">
+            <div className="space-y-1.5">
+              <Label htmlFor="sok">Sök råvara</Label>
+              <Input
+                id="sok"
+                type="search"
+                value={sok}
+                placeholder="t.ex. jojoba, lavendel, lera…"
+                onChange={(e) => setSok(e.target.value)}
+              />
+            </div>
             <Table>
               <TableHeader>
                 <TableRow>
@@ -302,9 +335,24 @@ export default function App() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {ingredienser.map((r) => (
-                  <TableRow key={r.id}>
-                    <TableCell>{r.namn}</TableCell>
+                {filtrerade.length === 0 && (
+                  <TableRow>
+                    <TableCell
+                      colSpan={4}
+                      className="text-muted-foreground text-center"
+                    >
+                      Inga råvaror matchar “{sok}”.
+                    </TableCell>
+                  </TableRow>
+                )}
+                {filtrerade.map((r) => (
+                  <TableRow
+                    key={r.id}
+                    data-selected={r.id === ravaraId || undefined}
+                    className="data-[selected]:bg-accent"
+                    aria-current={r.id === ravaraId ? "true" : undefined}
+                  >
+                    <TableCell className="font-medium">{r.namn}</TableCell>
                     <TableCell className="tabular-nums">{r.densitet}</TableCell>
                     <TableCell className="tabular-nums">
                       {r.droppar_per_ml ?? standard.droppar_per_ml}
