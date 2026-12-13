@@ -41,6 +41,12 @@ python3 converter.py 2 g olja-generell ml --densitet 0.91   # egen densitet
 python3 converter.py --lista                     # alla råvaror
 ```
 
+### Recept (steg-för-steg) i CLI
+```bash
+python3 converter.py recept jojobaolja:50:g sheasmor-paradoxa:20:g eterisk-olja-generell:10:droppar --total 100 --namn "Skäggolja"
+# rader anges som råvara:mängd:enhet (enhet: g, ml eller droppar); --total skalar till önskad totalvikt
+```
+
 ## Källor för densiteter
 
 - Primär referens: [Organic Makers – vikt, volym och omvandlingskalkylator](https://organicmakers.se/ingredienser-hudvard-vikt-volym-och-omvandlingskalkylator/)
