@@ -176,7 +176,7 @@ export default function RecipeBuilder() {
   });
 
   return (
-    <Card className="mt-6">
+    <Card className="h-full">
       <CardHeader>
         <CardTitle>Recept – steg för steg</CardTitle>
         <CardDescription>

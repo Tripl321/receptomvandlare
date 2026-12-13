@@ -120,7 +120,7 @@ export default function App() {
 
   return (
     <div className="bg-background text-foreground min-h-screen">
-      <main className="mx-auto w-full max-w-3xl px-4 py-10">
+      <main className="mx-auto w-full max-w-6xl px-4 py-10">
         <header className="mb-8 flex items-start justify-between gap-4">
           <div>
             <Badge variant="secondary" className="mb-3 font-medium">
@@ -153,7 +153,26 @@ export default function App() {
           </Button>
         </header>
 
-        <Card>
+
+        <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
+          {[
+            { label: "Råvaror i registret", value: String(ingredienser.length) },
+            { label: "Kategorier", value: String(kategorier.length) },
+            { label: "Standard droppar/ml", value: String(standard.droppar_per_ml) },
+            { label: "OM droppinsats (EO)", value: "25/ml" },
+          ].map((s) => (
+            <Card key={s.label}>
+              <CardPanel className="py-4">
+                <p className="font-display text-3xl font-semibold tabular-nums">{s.value}</p>
+                <p className="text-muted-foreground mt-1 text-xs">{s.label}</p>
+              </CardPanel>
+            </Card>
+          ))}
+        </div>
+
+        <div className="grid items-start gap-6 lg:grid-cols-5">
+          <div className="lg:col-span-2">
+        <Card className="h-full">
           <CardHeader>
             <CardTitle>Omvandla</CardTitle>
             <CardDescription>
@@ -288,87 +307,96 @@ export default function App() {
           </CardFooter>
         </Card>
 
-        <RecipeBuilder />
+          </div>
+          <div className="lg:col-span-3">
+            <RecipeBuilder />
+          </div>
+        </div>
 
-        <Card className="mt-6">
-          <CardHeader>
-            <CardTitle>Hushållsmått</CardTitle>
-            <CardDescription>Enligt Organic Makers.</CardDescription>
-          </CardHeader>
-          <CardPanel>
-            <Table>
-              <TableBody>
-                {Object.entries(standard.maatt).map(([m, v]) => (
-                  <TableRow key={m}>
-                    <TableCell>{m}</TableCell>
-                    <TableCell className="text-muted-foreground">{v}</TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </CardPanel>
-        </Card>
-
-        <Card className="mt-6">
-          <CardHeader>
-            <CardTitle>Alla råvaror</CardTitle>
-            <CardDescription>
-              {filtrerade.length} av {ingredienser.length} råvaror – densitet
-              (g/ml) och droppar/ml.
-            </CardDescription>
-          </CardHeader>
-          <CardPanel className="space-y-4">
-            <div className="space-y-1.5">
-              <Label htmlFor="sok">Sök råvara</Label>
-              <Input
-                id="sok"
-                type="search"
-                value={sok}
-                placeholder="t.ex. jojoba, lavendel, lera…"
-                onChange={(e) => setSok(e.target.value)}
-              />
-            </div>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Råvara</TableHead>
-                  <TableHead>d (g/ml)</TableHead>
-                  <TableHead>droppar/ml</TableHead>
-                  <TableHead>Kategori</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {filtrerade.length === 0 && (
-                  <TableRow>
-                    <TableCell
-                      colSpan={4}
-                      className="text-muted-foreground text-center"
-                    >
-                      Inga råvaror matchar “{sok}”.
-                    </TableCell>
-                  </TableRow>
-                )}
-                {filtrerade.map((r) => (
-                  <TableRow
-                    key={r.id}
-                    data-selected={r.id === ravaraId || undefined}
-                    className="data-[selected]:bg-accent"
-                    aria-current={r.id === ravaraId ? "true" : undefined}
-                  >
-                    <TableCell className="font-medium">{r.namn}</TableCell>
-                    <TableCell className="tabular-nums">{r.densitet}</TableCell>
-                    <TableCell className="tabular-nums">
-                      {r.droppar_per_ml ?? standard.droppar_per_ml}
-                    </TableCell>
-                    <TableCell>
-                      <Badge variant="secondary">{r.kategori}</Badge>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </CardPanel>
-        </Card>
+        <div className="mt-6 grid items-start gap-6 lg:grid-cols-5">
+          <div className="lg:col-span-3">
+            <Card className="h-full">
+              <CardHeader>
+                <CardTitle>Alla råvaror</CardTitle>
+                <CardDescription>
+                  {filtrerade.length} av {ingredienser.length} råvaror – densitet
+                  (g/ml) och droppar/ml.
+                </CardDescription>
+              </CardHeader>
+              <CardPanel className="space-y-4">
+                <div className="space-y-1.5">
+                  <Label htmlFor="sok">Sök råvara</Label>
+                  <Input
+                    id="sok"
+                    type="search"
+                    value={sok}
+                    placeholder="t.ex. jojoba, lavendel, lera…"
+                    onChange={(e) => setSok(e.target.value)}
+                  />
+                </div>
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Råvara</TableHead>
+                      <TableHead>d (g/ml)</TableHead>
+                      <TableHead>droppar/ml</TableHead>
+                      <TableHead>Kategori</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {filtrerade.length === 0 && (
+                      <TableRow>
+                        <TableCell
+                          colSpan={4}
+                          className="text-muted-foreground text-center"
+                        >
+                          Inga råvaror matchar “{sok}”.
+                        </TableCell>
+                      </TableRow>
+                    )}
+                    {filtrerade.map((r) => (
+                      <TableRow
+                        key={r.id}
+                        data-selected={r.id === ravaraId || undefined}
+                        className="data-[selected]:bg-accent"
+                        aria-current={r.id === ravaraId ? "true" : undefined}
+                      >
+                        <TableCell className="font-medium">{r.namn}</TableCell>
+                        <TableCell className="tabular-nums">{r.densitet}</TableCell>
+                        <TableCell className="tabular-nums">
+                          {r.droppar_per_ml ?? standard.droppar_per_ml}
+                        </TableCell>
+                        <TableCell>
+                          <Badge variant="secondary">{r.kategori}</Badge>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </CardPanel>
+            </Card>
+          </div>
+          <div className="lg:col-span-2">
+            <Card className="h-full">
+              <CardHeader>
+                <CardTitle>Hushållsmått</CardTitle>
+                <CardDescription>Enligt Organic Makers.</CardDescription>
+              </CardHeader>
+              <CardPanel>
+                <Table>
+                  <TableBody>
+                    {Object.entries(standard.maatt).map(([m, v]) => (
+                      <TableRow key={m}>
+                        <TableCell>{m}</TableCell>
+                        <TableCell className="text-muted-foreground">{v}</TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </CardPanel>
+            </Card>
+          </div>
+        </div>
       </main>
     </div>
   );
