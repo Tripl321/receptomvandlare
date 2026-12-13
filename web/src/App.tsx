@@ -15,7 +15,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
   Select,
-  SelectButton,
+  SelectTrigger,
   SelectGroup,
   SelectGroupLabel,
   SelectItem,
@@ -166,9 +166,9 @@ export default function App() {
                   value={fran}
                   onValueChange={(v) => setFran(v as Enhet)}
                 >
-                  <SelectButton className="w-full" aria-labelledby="label-fran">
+                  <SelectTrigger className="w-full" aria-labelledby="label-fran">
                     <SelectValue />
-                  </SelectButton>
+                  </SelectTrigger>
                   <SelectPopup>
                     {ENHETER.map((e) => (
                       <SelectItem key={e.value} value={e.value}>
@@ -183,9 +183,9 @@ export default function App() {
             <div className="space-y-1.5">
               <Label id="label-ravara">Råvara</Label>
               <Select value={ravaraId} onValueChange={(v) => setRavaraId(v as string)}>
-                <SelectButton className="w-full" aria-labelledby="label-ravara">
+                <SelectTrigger className="w-full" aria-labelledby="label-ravara">
                   <SelectValue />
-                </SelectButton>
+                </SelectTrigger>
                 <SelectPopup>
                   {kategorier.map(([kat, lista]) => (
                     <SelectGroup key={kat}>
