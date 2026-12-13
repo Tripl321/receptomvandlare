@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Moon, Sun } from "lucide-react";
 import data from "@/data/ingredients.json";
+import RecipeBuilder from "@/RecipeBuilder";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -286,6 +287,8 @@ export default function App() {
             </Button>
           </CardFooter>
         </Card>
+
+        <RecipeBuilder />
 
         <Card className="mt-6">
           <CardHeader>
