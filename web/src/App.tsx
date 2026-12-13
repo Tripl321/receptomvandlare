@@ -1,0 +1,292 @@
+import { useMemo, useState } from "react";
+import data from "@/data/ingredients.json";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardPanel,
+  CardTitle,
+} from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectButton,
+  SelectGroup,
+  SelectGroupLabel,
+  SelectItem,
+  SelectPopup,
+  SelectValue,
+} from "@/components/ui/select";
+import { Separator } from "@/components/ui/separator";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+
+type Enhet = "g" | "ml" | "droppar";
+
+interface Ingrediens {
+  id: string;
+  namn: string;
+  densitet: number;
+  droppar_per_ml?: number;
+  kategori: string;
+  kalla: string;
+}
+
+const { standard, ingredienser } = data as unknown as {
+  standard: { droppar_per_ml: number; maatt: Record<string, string> };
+  ingredienser: Ingrediens[];
+};
+
+const ENHETER: { value: Enhet; label: string }[] = [
+  { value: "g", label: "gram (g)" },
+  { value: "ml", label: "milliliter (ml)" },
+  { value: "droppar", label: "droppar" },
+];
+
+function fmt(v: number): string {
+  if (!Number.isFinite(v)) return "–";
+  return Number(v.toPrecision(4)).toLocaleString("sv-SE");
+}
+
+export default function App() {
+  const [mangd, setMangd] = useState("10");
+  const [fran, setFran] = useState<Enhet>("g");
+  const [ravaraId, setRavaraId] = useState(ingredienser[1]?.id ?? "");
+  const [densitet, setDensitet] = useState("");
+  const [dpm, setDpm] = useState("");
+
+  const ravara = ingredienser.find((r) => r.id === ravaraId) ?? ingredienser[0];
+  const d = parseFloat(densitet) || ravara.densitet;
+  const dropparPerMl =
+    parseFloat(dpm) || ravara.droppar_per_ml || standard.droppar_per_ml;
+
+  const resultat = useMemo(() => {
+    const m = parseFloat(mangd) || 0;
+    const ml = fran === "g" ? m / d : fran === "ml" ? m : m / dropparPerMl;
+    return { g: ml * d, ml, droppar: ml * dropparPerMl };
+  }, [mangd, fran, d, dropparPerMl]);
+
+  const kategorier = useMemo(() => {
+    const m = new Map<string, Ingrediens[]>();
+    for (const r of ingredienser) {
+      const lista = m.get(r.kategori) ?? [];
+      lista.push(r);
+      m.set(r.kategori, lista);
+    }
+    return [...m.entries()];
+  }, []);
+
+  const nollstall = () => {
+    setMangd("10");
+    setFran("g");
+    setRavaraId(ingredienser[1]?.id ?? "");
+    setDensitet("");
+    setDpm("");
+  };
+
+  return (
+    <div className="bg-background text-foreground min-h-screen">
+      <main className="mx-auto w-full max-w-3xl px-4 py-10">
+        <header className="mb-8">
+          <h1 className="text-2xl font-semibold tracking-tight">
+            Receptomvandlare: g &harr; ml &harr; droppar
+          </h1>
+          <p className="text-muted-foreground mt-1 text-sm">
+            För egentillverkad hud- och skäggvård. Densiteter enligt{" "}
+            <a
+              className="underline underline-offset-2"
+              href="https://organicmakers.se/ingredienser-hudvard-vikt-volym-och-omvandlingskalkylator/"
+            >
+              Organic Makers omvandlingskalkylator
+            </a>
+            , kompletterade för vanliga oljor.
+          </p>
+        </header>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Omvandla</CardTitle>
+            <CardDescription>
+              Välj råvara och mängd – resultatet visas i alla tre enheter.
+            </CardDescription>
+          </CardHeader>
+          <CardPanel className="space-y-4">
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-1.5">
+                <Label htmlFor="mangd">Mängd</Label>
+                <Input
+                  id="mangd"
+                  type="number"
+                  min="0"
+                  step="any"
+                  value={mangd}
+                  onChange={(e) => setMangd(e.target.value)}
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label>Från enhet</Label>
+                <Select
+                  value={fran}
+                  onValueChange={(v) => setFran(v as Enhet)}
+                >
+                  <SelectButton className="w-full">
+                    <SelectValue />
+                  </SelectButton>
+                  <SelectPopup>
+                    {ENHETER.map((e) => (
+                      <SelectItem key={e.value} value={e.value}>
+                        {e.label}
+                      </SelectItem>
+                    ))}
+                  </SelectPopup>
+                </Select>
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <Label>Råvara</Label>
+              <Select value={ravaraId} onValueChange={(v) => setRavaraId(v as string)}>
+                <SelectButton className="w-full">
+                  <SelectValue />
+                </SelectButton>
+                <SelectPopup>
+                  {kategorier.map(([kat, lista]) => (
+                    <SelectGroup key={kat}>
+                      <SelectGroupLabel>{kat}</SelectGroupLabel>
+                      {lista.map((r) => (
+                        <SelectItem key={r.id} value={r.id}>
+                          {r.namn} (d={r.densitet})
+                        </SelectItem>
+                      ))}
+                    </SelectGroup>
+                  ))}
+                </SelectPopup>
+              </Select>
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-1.5">
+                <Label htmlFor="densitet">Densitet (g/ml) – förifylld</Label>
+                <Input
+                  id="densitet"
+                  type="number"
+                  min="0.01"
+                  step="any"
+                  value={densitet || String(ravara.densitet)}
+                  onChange={(e) => setDensitet(e.target.value)}
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="dpm">Droppar per ml – förifylld</Label>
+                <Input
+                  id="dpm"
+                  type="number"
+                  min="1"
+                  step="any"
+                  value={dpm || String(ravara.droppar_per_ml ?? standard.droppar_per_ml)}
+                  onChange={(e) => setDpm(e.target.value)}
+                />
+              </div>
+            </div>
+
+            <Separator />
+
+            <div className="grid grid-cols-3 gap-3">
+              {(
+                [
+                  ["g", "gram (g)", resultat.g],
+                  ["ml", "milliliter (ml)", resultat.ml],
+                  ["droppar", "droppar", resultat.droppar],
+                ] as const
+              ).map(([enhet, label, v]) => (
+                <div
+                  key={enhet}
+                  className="bg-muted/60 rounded-lg p-3 text-center"
+                >
+                  <span className="block text-lg font-semibold tabular-nums">
+                    {fmt(v)}
+                  </span>
+                  <span className="text-muted-foreground text-xs">{label}</span>
+                </div>
+              ))}
+            </div>
+
+            <p className="text-muted-foreground text-xs">
+              {ravara.namn} – densitet {d} g/ml, {dropparPerMl} droppar/ml.
+              Källa: {ravara.kalla}. Standard: 1 droppe = 0,05 ml (
+              {standard.droppar_per_ml} droppar/ml); Organic Makers droppinsats
+              för eteriska oljor ger ca 25 droppar/ml.
+            </p>
+          </CardPanel>
+          <CardFooter>
+            <Button variant="outline" size="sm" onClick={nollstall}>
+              Återställ
+            </Button>
+          </CardFooter>
+        </Card>
+
+        <Card className="mt-6">
+          <CardHeader>
+            <CardTitle>Hushållsmått</CardTitle>
+            <CardDescription>Enligt Organic Makers.</CardDescription>
+          </CardHeader>
+          <CardPanel>
+            <Table>
+              <TableBody>
+                {Object.entries(standard.maatt).map(([m, v]) => (
+                  <TableRow key={m}>
+                    <TableCell>{m}</TableCell>
+                    <TableCell className="text-muted-foreground">{v}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </CardPanel>
+        </Card>
+
+        <Card className="mt-6">
+          <CardHeader>
+            <CardTitle>Alla råvaror</CardTitle>
+            <CardDescription>Densitet (g/ml) och droppar/ml.</CardDescription>
+          </CardHeader>
+          <CardPanel>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Råvara</TableHead>
+                  <TableHead>d (g/ml)</TableHead>
+                  <TableHead>droppar/ml</TableHead>
+                  <TableHead>Kategori</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {ingredienser.map((r) => (
+                  <TableRow key={r.id}>
+                    <TableCell>{r.namn}</TableCell>
+                    <TableCell className="tabular-nums">{r.densitet}</TableCell>
+                    <TableCell className="tabular-nums">
+                      {r.droppar_per_ml ?? standard.droppar_per_ml}
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant="secondary">{r.kategori}</Badge>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </CardPanel>
+        </Card>
+      </main>
+    </div>
+  );
+}

@@ -13,12 +13,23 @@ beräknat från råvarans densitet (g/ml) och droppstorlek (droppar/ml).
 
 ## Användning
 
-### Webbläsare (fristående)
-Bygg och öppna `index.html`:
+### Webbapp (React + coss ui)
+Webbläsarversionen i `web/` är byggd med [coss ui](https://coss.com/ui)
+(Cal.coms designsystem, Base UI + Tailwind CSS v4) – komponenterna ligger i
+`web/src/components/ui/`:
+
+```bash
+cd web
+npm install
+npm run dev      # utvecklingsserver
+npm run build    # tsc + vite build -> web/dist
+```
+
+### Fristående HTML (utan build)
+`index.html` i repots rot är en äldre fristående variant:
 
 ```bash
 python3 build_html.py   # genererar index.html från mallen + datan
-# öppna index.html i valfri webbläsare
 ```
 
 ### Kommandorad
@@ -43,7 +54,8 @@ python3 converter.py --lista                     # alla råvaror
 
 - `ingredients.json` – råvaror med densitet (g/ml), droppar/ml, kategori och källa
 - `converter.py` – CLI-omvandlare
-- `index.template.html` + `build_html.py` – mall och byggskript för `index.html`
+- `web/` – webbomvandlare i React + coss ui (`web/src/components/ui/`)
+- `index.template.html` + `build_html.py` – äldre fristående HTML-variant
 - `test_converter.py` – enkla enhetstester
 
 ## Att tänka på
