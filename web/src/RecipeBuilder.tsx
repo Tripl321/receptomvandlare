@@ -185,6 +185,23 @@ export default function RecipeBuilder() {
         </CardDescription>
       </CardHeader>
       <CardPanel className="space-y-4">
+        <div className="grid grid-cols-3 gap-3">
+          {[
+            { label: "Ingredienser", value: String(rader.length) },
+            { label: "Totalvikt", value: `${fmt(totalG * skalaFaktor)} g` },
+            {
+              label: "Största andel",
+              value: radInfo.length
+                ? `${fmt((Math.max(...radInfo.map((r) => (Number.isNaN(r.g) ? 0 : r.g))) / (totalG || 1)) * 100)} %`
+                : "–",
+            },
+          ].map((s) => (
+            <div key={s.label} className="bg-muted/60 rounded-lg p-3 text-center">
+              <p className="font-display text-xl font-semibold tabular-nums">{s.value}</p>
+              <p className="text-muted-foreground text-[11px]">{s.label}</p>
+            </div>
+          ))}
+        </div>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div className="space-y-1.5">
             <Label htmlFor="recept-namn">Receptnamn</Label>
@@ -328,7 +345,7 @@ export default function RecipeBuilder() {
 
         <Separator />
 
-        <div>
+        <div className="bg-muted/50 rounded-xl border p-4">
           <h3 className="font-display text-lg font-semibold">
             {namn || "Recept"} – totalt {fmt(totalG * skalaFaktor)} g
           </h3>
@@ -343,7 +360,7 @@ export default function RecipeBuilder() {
             ))}
             {steg.length > 0 && (
               <li>
-                Blanda ingredienserna i angiven ordning. Förvaras i slutet
+                Blanda ingredienserna i angiven ordning. Förvara i slutet
                 förpackning, mörkt och svalt.
               </li>
             )}
