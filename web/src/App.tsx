@@ -110,10 +110,16 @@ export default function App() {
       <main className="mx-auto w-full max-w-3xl px-4 py-10">
         <header className="mb-8 flex items-start justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-semibold tracking-tight">
-              Receptomvandlare: g &harr; ml &harr; droppar
+            <Badge variant="secondary" className="mb-3 font-medium">
+              DIY · hud- &amp; skäggvård
+            </Badge>
+            <h1 className="font-display text-4xl font-semibold tracking-tight">
+              Receptomvandlare
             </h1>
-            <p className="text-muted-foreground mt-1 text-sm">
+            <p className="font-display text-primary mt-1 text-xl italic">
+              gram &harr; milliliter &harr; droppar
+            </p>
+            <p className="text-muted-foreground mt-3 max-w-md text-sm">
               För egentillverkad hud- och skäggvård. Densiteter enligt{" "}
               <a
                 className="underline underline-offset-2"
@@ -222,24 +228,29 @@ export default function App() {
 
             <Separator />
 
-            <div className="grid grid-cols-3 gap-3">
-              {(
-                [
-                  ["g", "gram (g)", resultat.g],
-                  ["ml", "milliliter (ml)", resultat.ml],
-                  ["droppar", "droppar", resultat.droppar],
-                ] as const
-              ).map(([enhet, label, v]) => (
-                <div
-                  key={enhet}
-                  className="bg-muted/60 rounded-lg p-3 text-center"
-                >
-                  <span className="block text-2xl font-semibold tabular-nums">
-                    {fmt(v)}
-                  </span>
-                  <span className="text-muted-foreground text-xs">{label}</span>
-                </div>
-              ))}
+            <div className="bg-primary text-primary-foreground rounded-xl p-4">
+              <p className="mb-3 text-xs font-medium tracking-wide uppercase opacity-70">
+                Resultat
+              </p>
+              <div className="grid grid-cols-3 gap-3">
+                {(
+                  [
+                    ["g", "gram (g)", resultat.g],
+                    ["ml", "milliliter (ml)", resultat.ml],
+                    ["droppar", "droppar", resultat.droppar],
+                  ] as const
+                ).map(([enhet, label, v]) => (
+                  <div
+                    key={enhet}
+                    className="bg-primary-foreground/10 rounded-lg p-3 text-center"
+                  >
+                    <span className="font-display block text-3xl font-semibold tabular-nums">
+                      {fmt(v)}
+                    </span>
+                    <span className="text-xs opacity-80">{label}</span>
+                  </div>
+                ))}
+              </div>
             </div>
 
             <p className="text-muted-foreground text-xs">
