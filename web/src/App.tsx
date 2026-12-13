@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { Moon, Sun } from "lucide-react";
 import data from "@/data/ingredients.json";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -64,6 +65,15 @@ export default function App() {
   const [ravaraId, setRavaraId] = useState(ingredienser[1]?.id ?? "");
   const [densitet, setDensitet] = useState("");
   const [dpm, setDpm] = useState("");
+  const [dark, setDark] = useState(
+    () =>
+      typeof window !== "undefined" &&
+      (window.matchMedia?.("(prefers-color-scheme: dark)").matches ?? false),
+  );
+
+  useEffect(() => {
+    document.documentElement.classList.toggle("dark", dark);
+  }, [dark]);
 
   const ravara = ingredienser.find((r) => r.id === ravaraId) ?? ingredienser[0];
   const d = parseFloat(densitet) || ravara.densitet;
@@ -71,7 +81,8 @@ export default function App() {
     parseFloat(dpm) || ravara.droppar_per_ml || standard.droppar_per_ml;
 
   const resultat = useMemo(() => {
-    const m = parseFloat(mangd) || 0;
+    const parsed = parseFloat(mangd);
+    const m = Number.isNaN(parsed) ? NaN : parsed;
     const ml = fran === "g" ? m / d : fran === "ml" ? m : m / dropparPerMl;
     return { g: ml * d, ml, droppar: ml * dropparPerMl };
   }, [mangd, fran, d, dropparPerMl]);
@@ -97,20 +108,30 @@ export default function App() {
   return (
     <div className="bg-background text-foreground min-h-screen">
       <main className="mx-auto w-full max-w-3xl px-4 py-10">
-        <header className="mb-8">
-          <h1 className="text-2xl font-semibold tracking-tight">
-            Receptomvandlare: g &harr; ml &harr; droppar
-          </h1>
-          <p className="text-muted-foreground mt-1 text-sm">
-            För egentillverkad hud- och skäggvård. Densiteter enligt{" "}
-            <a
-              className="underline underline-offset-2"
-              href="https://organicmakers.se/ingredienser-hudvard-vikt-volym-och-omvandlingskalkylator/"
-            >
-              Organic Makers omvandlingskalkylator
-            </a>
-            , kompletterade för vanliga oljor.
-          </p>
+        <header className="mb-8 flex items-start justify-between gap-4">
+          <div>
+            <h1 className="text-2xl font-semibold tracking-tight">
+              Receptomvandlare: g &harr; ml &harr; droppar
+            </h1>
+            <p className="text-muted-foreground mt-1 text-sm">
+              För egentillverkad hud- och skäggvård. Densiteter enligt{" "}
+              <a
+                className="underline underline-offset-2"
+                href="https://organicmakers.se/ingredienser-hudvard-vikt-volym-och-omvandlingskalkylator/"
+              >
+                Organic Makers omvandlingskalkylator
+              </a>
+              , kompletterade för vanliga oljor.
+            </p>
+          </div>
+          <Button
+            variant="outline"
+            size="icon-sm"
+            aria-label={dark ? "Växla till ljust tema" : "Växla till mörkt tema"}
+            onClick={() => setDark((v) => !v)}
+          >
+            {dark ? <Sun /> : <Moon />}
+          </Button>
         </header>
 
         <Card>
@@ -134,12 +155,12 @@ export default function App() {
                 />
               </div>
               <div className="space-y-1.5">
-                <Label>Från enhet</Label>
+                <Label id="label-fran">Från enhet</Label>
                 <Select
                   value={fran}
                   onValueChange={(v) => setFran(v as Enhet)}
                 >
-                  <SelectButton className="w-full">
+                  <SelectButton className="w-full" aria-labelledby="label-fran">
                     <SelectValue />
                   </SelectButton>
                   <SelectPopup>
@@ -154,9 +175,9 @@ export default function App() {
             </div>
 
             <div className="space-y-1.5">
-              <Label>Råvara</Label>
+              <Label id="label-ravara">Råvara</Label>
               <Select value={ravaraId} onValueChange={(v) => setRavaraId(v as string)}>
-                <SelectButton className="w-full">
+                <SelectButton className="w-full" aria-labelledby="label-ravara">
                   <SelectValue />
                 </SelectButton>
                 <SelectPopup>
@@ -213,7 +234,7 @@ export default function App() {
                   key={enhet}
                   className="bg-muted/60 rounded-lg p-3 text-center"
                 >
-                  <span className="block text-lg font-semibold tabular-nums">
+                  <span className="block text-2xl font-semibold tabular-nums">
                     {fmt(v)}
                   </span>
                   <span className="text-muted-foreground text-xs">{label}</span>
