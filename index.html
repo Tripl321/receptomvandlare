@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Receptomvandlare – g / ml / droppar för DIY hud- & skäggvård</title>
+<style>
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    margin: 0; padding: 1.5rem; background: #f6f4ef; color: #26221c;
+    display: flex; justify-content: center;
+  }
+  main { width: 100%; max-width: 640px; }
+  h1 { font-size: 1.4rem; margin: 0 0 .25rem; }
+  .sub { color: #6b6558; margin: 0 0 1.25rem; font-size: .9rem; }
+  .kort {
+    background: #fff; border: 1px solid #e3ded2; border-radius: 12px;
+    padding: 1rem 1.25rem; margin-bottom: 1rem;
+    box-shadow: 0 1px 3px rgba(0,0,0,.05);
+  }
+  label { display: block; font-size: .8rem; font-weight: 600; margin: .75rem 0 .25rem; color: #57503f; }
+  select, input {
+    width: 100%; padding: .55rem .6rem; font-size: 1rem;
+    border: 1px solid #cfc8b8; border-radius: 8px; background: #fff; color: inherit;
+  }
+  .rad { display: flex; gap: .75rem; }
+  .rad > div { flex: 1; }
+  .resultat { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; margin-top: 1rem; }
+  .resultat .ruta {
+    background: #f0ece1; border-radius: 8px; padding: .6rem; text-align: center;
+  }
+  .resultat .varde { font-size: 1.15rem; font-weight: 700; display: block; }
+  .resultat .enhet { font-size: .8rem; color: #6b6558; }
+  .info { font-size: .8rem; color: #6b6558; margin-top: .75rem; }
+  table { width: 100%; border-collapse: collapse; font-size: .85rem; }
+  td, th { text-align: left; padding: .3rem .4rem; border-bottom: 1px solid #eee8da; }
+  .egen { display: flex; gap: .75rem; }
+  .egen > div { flex: 1; }
+  a { color: #3d6b4f; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Receptomvandlare: g &harr; ml &harr; droppar</h1>
+  <p class="sub">För egentillverkad hud- och skäggvård. Densiteter enligt
+    <a href="https://organicmakers.se/ingredienser-hudvard-vikt-volym-och-omvandlingskalkylator/">Organic Makers omvandlingskalkylator</a>, kompletterade för vanliga oljor.</p>
+
+  <div class="kort">
+    <div class="rad">
+      <div>
+        <label for="mangd">Mängd</label>
+        <input id="mangd" type="number" step="any" min="0" value="10">
+      </div>
+      <div>
+        <label for="fran">Från enhet</label>
+        <select id="fran">
+          <option value="g">gram (g)</option>
+          <option value="ml">milliliter (ml)</option>
+          <option value="droppar">droppar</option>
+        </select>
+      </div>
+    </div>
+    <label for="ravara">Råvara</label>
+    <select id="ravara"></select>
+    <div class="egen">
+      <div>
+        <label for="densitet">Densitet (g/ml) – förifylld</label>
+        <input id="densitet" type="number" step="any" min="0.01">
+      </div>
+      <div>
+        <label for="dpm">Droppar per ml – förifylld</label>
+        <input id="dpm" type="number" step="any" min="1">
+      </div>
+    </div>
+    <div class="resultat">
+      <div class="ruta"><span class="varde" id="r-g">–</span><span class="enhet">gram (g)</span></div>
+      <div class="ruta"><span class="varde" id="r-ml">–</span><span class="enhet">milliliter (ml)</span></div>
+      <div class="ruta"><span class="varde" id="r-droppar">–</span><span class="enhet">droppar</span></div>
+    </div>
+    <p class="info" id="kalla"></p>
+  </div>
+
+  <div class="kort">
+    <label>Hushållsmått (enligt Organic Makers)</label>
+    <table id="maatt"></table>
+  </div>
+
+  <div class="kort">
+    <label>Alla råvaror</label>
+    <table id="tabell"></table>
+  </div>
+</main>
+
+<script>
+const DATA = {
+  "standard": {
+    "droppar_per_ml": 20,
+    "droppar_per_ml_kommentar": "Standarddroppe = 0,05 ml (1 ml = 20 droppar). Organic Makers droppinsats ger ca 25 droppar/ml for eteriska oljor.",
+    "maatt": {
+      "1 miniskopa": "0,05 ml",
+      "1 kryddmatt": "1 ml",
+      "1 tesked (tsk)": "5 ml",
+      "1 matsked (msk)": "15 ml",
+      "1 deciliter (dl)": "100 ml",
+      "1 liter": "1000 ml"
+    }
+  },
+  "ingredienser": [
+    {"id": "vatten", "namn": "Vatten (destillerat/renat)", "densitet": 1.0, "kategori": "Vattenfas", "kalla": "organicmakers.se (hydrolat d=1.0); vatten = 1,0 g/ml"},
+    {"id": "hydrolat", "namn": "Hydrolat (t.ex. lavendel-, rosenvatten)", "densitet": 1.0, "kategori": "Vattenfas", "kalla": "organicmakers.se kalkylator"},
+    {"id": "aloe-vera-juice", "namn": "Aloe vera juice/gel", "densitet": 1.0, "kategori": "Vattenfas", "kalla": "Komplettering: vattenbaserad ~1,0 g/ml"},
+    {"id": "mjolksyra", "namn": "Mjolksyra 80%", "densitet": 1.18, "kategori": "Vattenfas", "kalla": "organicmakers.se kalkylator"},
+    {"id": "natriumlaktat", "namn": "Natriumlaktat", "densitet": 1.32, "kategori": "Vattenfas", "kalla": "organicmakers.se kalkylator"},
+    {"id": "sodium-pca", "namn": "Sodium PCA", "densitet": 1.27, "kategori": "Vattenfas", "kalla": "organicmakers.se kalkylator"},
+
+    {"id": "olja-generell", "namn": "Vegetabilisk olja, generell", "densitet": 0.93, "kategori": "Vegetabiliska oljor", "kalla": "organicmakers.se kalkylator (de flesta oljor ca 0,92-0,93)"},
+    {"id": "jojobaolja", "namn": "Jojobaolja", "densitet": 0.87, "kategori": "Vegetabiliska oljor", "kalla": "organicmakers.se kalkylator"},
+    {"id": "abyssinolja", "namn": "Abyssinolja (aktiv)", "densitet": 0.9, "kategori": "Vegetabiliska oljor", "kalla": "organicmakers.se kalkylator"},
+    {"id": "ricinolja", "namn": "Ricinolja (castorolja)", "densitet": 0.96, "kategori": "Vegetabiliska oljor", "kalla": "Komplettering: ricinolja ar markbart tyngre, ca 0,96 g/ml (CAS 8001-79-4)"},
+    {"id": "squalane", "namn": "Squalane", "densitet": 0.86, "kategori": "Vegetabiliska oljor", "kalla": "organicmakers.se kalkylator"},
+    {"id": "mct", "namn": "Caprylic/Capric Triglyceride (MCT-olja)", "densitet": 0.94, "kategori": "Vegetabiliska oljor", "kalla": "organicmakers.se kalkylator"},
+    {"id": "makers-silk", "namn": "Makers Silk (oljeester)", "densitet": 0.86, "kategori": "Vegetabiliska oljor", "kalla": "organicmakers.se kalkylator"},
+    {"id": "arganolja", "namn": "Arganolja", "densitet": 0.91, "kategori": "Vegetabiliska oljor", "kalla": "Komplettering: vanliga basoljor 0,91-0,93 g/ml"},
+    {"id": "sotmandelolja", "namn": "Sotmandelolja", "densitet": 0.91, "kategori": "Vegetabiliska oljor", "kalla": "Komplettering: 0,91 g/ml"},
+    {"id": "kokosolja", "namn": "Kokosolja (flytande)", "densitet": 0.92, "kategori": "Vegetabiliska oljor", "kalla": "Komplettering: kokosolja ca 0,92 g/ml"},
+    {"id": "druvkarnolja", "namn": "Druvkarnolja", "densitet": 0.92, "kategori": "Vegetabiliska oljor", "kalla": "Komplettering: 0,92 g/ml"},
+    {"id": "nyponfroolja", "namn": "Nyponfroolja", "densitet": 0.92, "kategori": "Vegetabiliska oljor", "kalla": "Komplettering: 0,92 g/ml"},
+    {"id": "havtornsolja", "namn": "Havtornsolja", "densitet": 0.92, "kategori": "Vegetabiliska oljor", "kalla": "Komplettering: 0,92 g/ml"},
+    {"id": "hampfroolja", "namn": "Hampfroolja", "densitet": 0.92, "kategori": "Vegetabiliska oljor", "kalla": "Komplettering: 0,92 g/ml"},
+    {"id": "avokadoolja", "namn": "Avokadoolja", "densitet": 0.91, "kategori": "Vegetabiliska oljor", "kalla": "Komplettering: 0,91-0,92 g/ml"},
+    {"id": "makadamiaolja", "namn": "Makadamiaolja", "densitet": 0.91, "kategori": "Vegetabiliska oljor", "kalla": "Komplettering: 0,91 g/ml"},
+    {"id": "olivolja", "namn": "Olivolja", "densitet": 0.91, "kategori": "Vegetabiliska oljor", "kalla": "Komplettering: 0,91 g/ml"},
+    {"id": "solrosolja", "namn": "Solrosolja", "densitet": 0.92, "kategori": "Vegetabiliska oljor", "kalla": "Komplettering: 0,92 g/ml"},
+    {"id": "aprikoskarnolja", "namn": "Aprikoskarnolja", "densitet": 0.91, "kategori": "Vegetabiliska oljor", "kalla": "Komplettering: 0,91 g/ml"},
+    {"id": "sesamolja", "namn": "Sesamolja", "densitet": 0.92, "kategori": "Vegetabiliska oljor", "kalla": "Komplettering: 0,92 g/ml"},
+    {"id": "svartkumminolja", "namn": "Svartkumminolja", "densitet": 0.92, "kategori": "Vegetabiliska oljor", "kalla": "Komplettering: 0,92 g/ml"},
+    {"id": "nattljusolja", "namn": "Nattljusolja", "densitet": 0.92, "kategori": "Vegetabiliska oljor", "kalla": "Komplettering: 0,92 g/ml"},
+    {"id": "broccolifroolja", "namn": "Broccolifroolja", "densitet": 0.92, "kategori": "Vegetabiliska oljor", "kalla": "Komplettering: 0,92 g/ml"},
+    {"id": "gurkortsolja", "namn": "Gurkortsolja", "densitet": 0.92, "kategori": "Vegetabiliska oljor", "kalla": "Komplettering: 0,92 g/ml"},
+    {"id": "tefroolja", "namn": "Tefroolja", "densitet": 0.92, "kategori": "Vegetabiliska oljor", "kalla": "Komplettering: 0,92 g/ml"},
+    {"id": "baobabolja", "namn": "Baobabolja", "densitet": 0.92, "kategori": "Vegetabiliska oljor", "kalla": "Komplettering: 0,92 g/ml"},
+    {"id": "marulaolja", "namn": "Marulaolja", "densitet": 0.92, "kategori": "Vegetabiliska oljor", "kalla": "Komplettering: 0,92 g/ml"},
+    {"id": "ortextraktolja", "namn": "Ortextraktoljor (oljelosliga macerat)", "densitet": 0.93, "kategori": "Vegetabiliska oljor", "kalla": "organicmakers.se kalkylator"},
+
+    {"id": "eterisk-olja-generell", "namn": "Eterisk olja, generell", "densitet": 0.9, "droppar_per_ml": 25, "kategori": "Eteriska oljor", "kalla": "organicmakers.se: de flesta eteriska oljor ca 0,9 g/ml; deras droppinsats: 1 ml = ca 25 droppar, 1 g = ca 30 droppar"},
+    {"id": "lavendel-eo", "namn": "Eterisk olja lavendel", "densitet": 0.88, "droppar_per_ml": 25, "kategori": "Eteriska oljor", "kalla": "Komplettering: lavendel ca 0,88-0,905 g/ml; droppar enl. droppinsats 25/ml"},
+    {"id": "apelsin-eo", "namn": "Eterisk olja sot apelsin", "densitet": 0.84, "droppar_per_ml": 25, "kategori": "Eteriska oljor", "kalla": "Komplettering: citrusoljor ca 0,84-0,85 g/ml"},
+    {"id": "citron-eo", "namn": "Eterisk olja citron", "densitet": 0.85, "droppar_per_ml": 25, "kategori": "Eteriska oljor", "kalla": "Komplettering: 0,85 g/ml"},
+    {"id": "grapefrukt-eo", "namn": "Eterisk olja grapefrukt", "densitet": 0.85, "droppar_per_ml": 25, "kategori": "Eteriska oljor", "kalla": "Komplettering: 0,85 g/ml"},
+    {"id": "bergamott-eo", "namn": "Eterisk olja bergamott", "densitet": 0.87, "droppar_per_ml": 25, "kategori": "Eteriska oljor", "kalla": "Komplettering: 0,87 g/ml"},
+    {"id": "tea-tree-eo", "namn": "Eterisk olja tea tree", "densitet": 0.89, "droppar_per_ml": 25, "kategori": "Eteriska oljor", "kalla": "Komplettering: 0,89 g/ml"},
+    {"id": "pepparmint-eo", "namn": "Eterisk olja pepparmint", "densitet": 0.9, "droppar_per_ml": 25, "kategori": "Eteriska oljor", "kalla": "Komplettering: 0,90 g/ml"},
+    {"id": "eukalyptus-eo", "namn": "Eterisk olja eukalyptus", "densitet": 0.89, "droppar_per_ml": 25, "kategori": "Eteriska oljor", "kalla": "Komplettering: 0,89 g/ml"},
+    {"id": "rosmarin-eo", "namn": "Eterisk olja rosmarin", "densitet": 0.89, "droppar_per_ml": 25, "kategori": "Eteriska oljor", "kalla": "Komplettering: 0,89 g/ml"},
+    {"id": "ceder-eo", "namn": "Eterisk olja atlasceder", "densitet": 0.95, "droppar_per_ml": 25, "kategori": "Eteriska oljor", "kalla": "Komplettering: ceder ca 0,95 g/ml"},
+    {"id": "sandeltrad-eo", "namn": "Eterisk olja sandeltra", "densitet": 0.96, "droppar_per_ml": 25, "kategori": "Eteriska oljor", "kalla": "Komplettering: sandeltra ca 0,96 g/ml"},
+    {"id": "frankincense-eo", "namn": "Eterisk olja frankincense (rökelse)", "densitet": 0.88, "droppar_per_ml": 25, "kategori": "Eteriska oljor", "kalla": "Komplettering: 0,88 g/ml"},
+    {"id": "ylang-ylang-eo", "namn": "Eterisk olja ylang-ylang", "densitet": 0.93, "droppar_per_ml": 25, "kategori": "Eteriska oljor", "kalla": "Komplettering: 0,93 g/ml"},
+    {"id": "patchouli-eo", "namn": "Eterisk olja patchouli", "densitet": 0.98, "droppar_per_ml": 25, "kategori": "Eteriska oljor", "kalla": "Komplettering: patchouli ca 0,98 g/ml"},
+
+    {"id": "bivax", "namn": "Bivax, pellets/granulat", "densitet": 0.5, "kategori": "Vaxer och smor", "kalla": "organicmakers.se kalkylator (volymvikt granulat; solid bit ar tyngre)"},
+    {"id": "candelillavax", "namn": "Candelillavax, pellets", "densitet": 0.55, "kategori": "Vaxer och smor", "kalla": "organicmakers.se kalkylator"},
+    {"id": "karnaubavax", "namn": "Karnaubavax, pellets", "densitet": 0.6, "kategori": "Vaxer och smor", "kalla": "organicmakers.se kalkylator"},
+    {"id": "risvax", "namn": "Risvax, pellets", "densitet": 0.55, "kategori": "Vaxer och smor", "kalla": "organicmakers.se kalkylator"},
+    {"id": "myricavax", "namn": "Myricavax, pellets", "densitet": 0.55, "kategori": "Vaxer och smor", "kalla": "organicmakers.se kalkylator"},
+    {"id": "sheasmor-paradoxa", "namn": "Sheasmor Paradoxa (solid manga)", "densitet": 0.9, "kategori": "Vaxer och smor", "kalla": "organicmakers.se kalkylator"},
+    {"id": "sheasmor-nilotica", "namn": "Sheasmor Nilotica (solid manga)", "densitet": 1.0, "kategori": "Vaxer och smor", "kalla": "organicmakers.se kalkylator"},
+    {"id": "kakaosmor", "namn": "Kakaosmor, pastiller", "densitet": 0.55, "kategori": "Vaxer och smor", "kalla": "organicmakers.se kalkylator"},
+    {"id": "mangosmor", "namn": "Mangosmor (solid manga)", "densitet": 0.9, "kategori": "Vaxer och smor", "kalla": "organicmakers.se kalkylator"},
+    {"id": "cupuacusmor", "namn": "Cupuacusmor (solid manga)", "densitet": 1.0, "kategori": "Vaxer och smor", "kalla": "organicmakers.se kalkylator"},
+
+    {"id": "glycerin", "namn": "Glycerin (vegetabilisk)", "densitet": 1.26, "kategori": "Aktiva och tillsatser", "kalla": "organicmakers.se kalkylator"},
+    {"id": "e-vitamin", "namn": "E-vitamin (tokoferol)", "densitet": 0.95, "kategori": "Aktiva och tillsatser", "kalla": "organicmakers.se kalkylator d=0,95 (produktsida anger 0,94)"},
+    {"id": "d-pantenol", "namn": "D-Pantenol", "densitet": 1.13, "kategori": "Aktiva och tillsatser", "kalla": "organicmakers.se kalkylator"},
+    {"id": "bakuchiol", "namn": "Bakuchiol", "densitet": 0.97, "kategori": "Aktiva och tillsatser", "kalla": "organicmakers.se kalkylator"},
+    {"id": "rosmarinantioxidant", "namn": "Rosmarinantioxidant (extrakt)", "densitet": 0.94, "kategori": "Aktiva och tillsatser", "kalla": "organicmakers.se kalkylator"},
+    {"id": "pentylenglykol", "namn": "Pentylenglykol", "densitet": 0.97, "kategori": "Aktiva och tillsatser", "kalla": "organicmakers.se kalkylator"},
+    {"id": "caprylyl-plus", "namn": "Caprylyl Plus", "densitet": 0.97, "kategori": "Aktiva och tillsatser", "kalla": "organicmakers.se kalkylator"},
+    {"id": "makers-aquagard", "namn": "Makers Aquagard (konservering)", "densitet": 1.15, "kategori": "Aktiva och tillsatser", "kalla": "organicmakers.se kalkylator"},
+    {"id": "makers-konservering", "namn": "Makerskonservering", "densitet": 1.2, "kategori": "Aktiva och tillsatser", "kalla": "organicmakers.se kalkylator"},
+    {"id": "makers-self-ow", "namn": "MakersSelf o/w (emulgator)", "densitet": 1.06, "kategori": "Aktiva och tillsatser", "kalla": "organicmakers.se kalkylator"},
+    {"id": "makers-emulgering", "namn": "Makersemulgering, pellets", "densitet": 1.2, "kategori": "Aktiva och tillsatser", "kalla": "organicmakers.se kalkylator"},
+    {"id": "btms-50", "namn": "BTMS 50 (balsamemulgator)", "densitet": 0.6, "kategori": "Aktiva och tillsatser", "kalla": "organicmakers.se kalkylator"},
+    {"id": "cetylalkohol", "namn": "Cetylalkohol", "densitet": 0.6, "kategori": "Aktiva och tillsatser", "kalla": "organicmakers.se kalkylator"},
+    {"id": "esterquat-65", "namn": "Esterquat 65", "densitet": 0.65, "kategori": "Aktiva och tillsatser", "kalla": "organicmakers.se kalkylator"},
+    {"id": "makers-balans-7", "namn": "Makers Balans 7 orter", "densitet": 1.18, "kategori": "Aktiva och tillsatser", "kalla": "organicmakers.se kalkylator"},
+    {"id": "makers-biotika", "namn": "Makers Biotika", "densitet": 1.0, "kategori": "Aktiva och tillsatser", "kalla": "organicmakers.se kalkylator"},
+    {"id": "makers-esterlene", "namn": "Makers Esterlene", "densitet": 0.75, "kategori": "Aktiva och tillsatser", "kalla": "organicmakers.se kalkylator"},
+    {"id": "makers-gsc", "namn": "Makers GSC", "densitet": 0.6, "kategori": "Aktiva och tillsatser", "kalla": "organicmakers.se kalkylator"},
+    {"id": "makersaquol", "namn": "Makersaquol", "densitet": 0.35, "kategori": "Aktiva och tillsatser", "kalla": "organicmakers.se kalkylator"},
+    {"id": "quinoaprotein", "namn": "Quinoaprotein", "densitet": 1.06, "kategori": "Aktiva och tillsatser", "kalla": "organicmakers.se kalkylator"},
+    {"id": "pilbarksextrakt", "namn": "Pilbarksextrakt", "densitet": 1.15, "kategori": "Aktiva och tillsatser", "kalla": "organicmakers.se kalkylator"},
+    {"id": "honung", "namn": "Honung", "densitet": 1.4, "kategori": "Aktiva och tillsatser", "kalla": "Komplettering: honung ca 1,4 g/ml (USDA anger 1,433)"},
+    {"id": "etanol", "namn": "Etanol 96% (t.ex. till spray/parfym)", "densitet": 0.81, "kategori": "Aktiva och tillsatser", "kalla": "Komplettering: etanol ca 0,789-0,81 g/ml"},
+
+    {"id": "niacinamid", "namn": "Niacinamid (pulver)", "densitet": 0.6, "kategori": "Pulver, leror och salter", "kalla": "organicmakers.se kalkylator"},
+    {"id": "kaolin", "namn": "Kaolin (lera)", "densitet": 0.6, "kategori": "Pulver, leror och salter", "kalla": "organicmakers.se kalkylator"},
+    {"id": "lera-gron-rod", "namn": "Lera, gron & rod", "densitet": 0.8, "kategori": "Pulver, leror och salter", "kalla": "organicmakers.se kalkylator"},
+    {"id": "rassal-lera", "namn": "Rassal lera", "densitet": 0.8, "kategori": "Pulver, leror och salter", "kalla": "organicmakers.se kalkylator"},
+    {"id": "xanthangummi", "namn": "Xanthangummi (pulver)", "densitet": 0.58, "kategori": "Pulver, leror och salter", "kalla": "organicmakers.se kalkylator"},
+    {"id": "majsstarkelse", "namn": "Majsstarkelse (pulver)", "densitet": 0.6, "kategori": "Pulver, leror och salter", "kalla": "organicmakers.se kalkylator"},
+    {"id": "hyaluronsyra-hmv", "namn": "Hyaluronsyra hmv (pulver)", "densitet": 0.25, "kategori": "Pulver, leror och salter", "kalla": "organicmakers.se kalkylator"},
+    {"id": "hyaluronsyra-lmv", "namn": "Hyaluronsyra lmv (pulver)", "densitet": 0.38, "kategori": "Pulver, leror och salter", "kalla": "organicmakers.se kalkylator"},
+    {"id": "aloe-vera-flakes", "namn": "Aloe Vera flakes 200:1", "densitet": 0.4, "kategori": "Pulver, leror och salter", "kalla": "organicmakers.se kalkylator"},
+    {"id": "epsomsalt", "namn": "Epsomsalt", "densitet": 1.0, "kategori": "Pulver, leror och salter", "kalla": "organicmakers.se kalkylator"},
+    {"id": "tarakarnmjol", "namn": "Tarakarnmjol (guarkarnmjol)", "densitet": 0.58, "kategori": "Pulver, leror och salter", "kalla": "organicmakers.se kalkylator"},
+    {"id": "lavendelblommor", "namn": "Lavendelblommor, torkade", "densitet": 0.13, "kategori": "Pulver, leror och salter", "kalla": "organicmakers.se: ca 13 g per 100 ml = 0,13"}
+  ]
+}
+;
+const STANDARD_DPM = DATA.standard.droppar_per_ml;
+
+const mangdEl = document.getElementById('mangd');
+const franEl = document.getElementById('fran');
+const ravaraEl = document.getElementById('ravara');
+const densitetEl = document.getElementById('densitet');
+const dpmEl = document.getElementById('dpm');
+const kallaEl = document.getElementById('kalla');
+
+const ravaror = DATA.ingredienser;
+let grupper = {};
+for (const r of ravaror) (grupper[r.kategori] = grupper[r.kategori] || []).push(r);
+for (const kat of Object.keys(grupper)) {
+  const og = document.createElement('optgroup');
+  og.label = kat;
+  for (const r of grupper[kat]) {
+    const o = document.createElement('option');
+    o.value = r.id;
+    o.textContent = `${r.namn} (d=${r.densitet})`;
+    og.appendChild(o);
+  }
+  ravaraEl.appendChild(og);
+}
+
+const maatt = DATA.standard.maatt;
+const maattTabell = document.getElementById('maatt');
+for (const [m, v] of Object.entries(maatt)) {
+  const tr = document.createElement('tr');
+  tr.innerHTML = `<td>${m}</td><td>${v}</td>`;
+  maattTabell.appendChild(tr);
+}
+
+const tabell = document.getElementById('tabell');
+for (const r of ravaror) {
+  const tr = document.createElement('tr');
+  const dpm = r.droppar_per_ml || STANDARD_DPM;
+  tr.innerHTML = `<td>${r.namn}</td><td>${r.densitet}</td><td>${dpm}</td>`;
+  tabell.appendChild(tr);
+}
+tabell.insertBefore(Object.assign(document.createElement('tr'), {innerHTML: '<th>Råvara</th><th>d (g/ml)</th><th>droppar/ml</th>'}), tabell.firstChild);
+
+function aktuell() {
+  return ravaror.find(r => r.id === ravaraEl.value) || ravaror[0];
+}
+
+function fmt(v) {
+  return Number(v.toPrecision(4)).toLocaleString('sv-SE');
+}
+
+function berakna() {
+  const r = aktuell();
+  const d = parseFloat(densitetEl.value) || r.densitet;
+  const dpm = parseFloat(dpmEl.value) || r.droppar_per_ml || STANDARD_DPM;
+  const m = parseFloat(mangdEl.value) || 0;
+  const fran = franEl.value;
+  let ml = fran === 'g' ? m / d : fran === 'ml' ? m : m / dpm;
+  document.getElementById('r-g').textContent = fmt(ml * d);
+  document.getElementById('r-ml').textContent = fmt(ml);
+  document.getElementById('r-droppar').textContent = fmt(ml * dpm);
+}
+
+function fyllRavara() {
+  const r = aktuell();
+  densitetEl.value = r.densitet;
+  dpmEl.value = r.droppar_per_ml || STANDARD_DPM;
+  kallaEl.textContent = 'Källa: ' + r.kalla + `. Standard: 1 droppe = 0,05 ml (${STANDARD_DPM} droppar/ml); Organic Makers droppinsats för eteriska oljor ger ca 25 droppar/ml.`;
+  berakna();
+}
+
+ravaraEl.addEventListener('change', fyllRavara);
+[mangdEl, franEl, densitetEl, dpmEl].forEach(el => el.addEventListener('input', berakna));
+fyllRavara();
+</script>
+</body>
+</html>
