@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Receptomvandlare – g / ml / droppar för DIY hud- & skäggvård</title>
+<style>
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    margin: 0; padding: 1.5rem; background: #f6f4ef; color: #26221c;
+    display: flex; justify-content: center;
+  }
+  main { width: 100%; max-width: 640px; }
+  h1 { font-size: 1.4rem; margin: 0 0 .25rem; }
+  .sub { color: #6b6558; margin: 0 0 1.25rem; font-size: .9rem; }
+  .kort {
+    background: #fff; border: 1px solid #e3ded2; border-radius: 12px;
+    padding: 1rem 1.25rem; margin-bottom: 1rem;
+    box-shadow: 0 1px 3px rgba(0,0,0,.05);
+  }
+  label { display: block; font-size: .8rem; font-weight: 600; margin: .75rem 0 .25rem; color: #57503f; }
+  select, input {
+    width: 100%; padding: .55rem .6rem; font-size: 1rem;
+    border: 1px solid #cfc8b8; border-radius: 8px; background: #fff; color: inherit;
+  }
+  .rad { display: flex; gap: .75rem; }
+  .rad > div { flex: 1; }
+  .resultat { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; margin-top: 1rem; }
+  .resultat .ruta {
+    background: #f0ece1; border-radius: 8px; padding: .6rem; text-align: center;
+  }
+  .resultat .varde { font-size: 1.15rem; font-weight: 700; display: block; }
+  .resultat .enhet { font-size: .8rem; color: #6b6558; }
+  .info { font-size: .8rem; color: #6b6558; margin-top: .75rem; }
+  table { width: 100%; border-collapse: collapse; font-size: .85rem; }
+  td, th { text-align: left; padding: .3rem .4rem; border-bottom: 1px solid #eee8da; }
+  .egen { display: flex; gap: .75rem; }
+  .egen > div { flex: 1; }
+  a { color: #3d6b4f; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Receptomvandlare: g &harr; ml &harr; droppar</h1>
+  <p class="sub">För egentillverkad hud- och skäggvård. Densiteter enligt
+    <a href="https://organicmakers.se/ingredienser-hudvard-vikt-volym-och-omvandlingskalkylator/">Organic Makers omvandlingskalkylator</a>, kompletterade för vanliga oljor.</p>
+
+  <div class="kort">
+    <div class="rad">
+      <div>
+        <label for="mangd">Mängd</label>
+        <input id="mangd" type="number" step="any" min="0" value="10">
+      </div>
+      <div>
+        <label for="fran">Från enhet</label>
+        <select id="fran">
+          <option value="g">gram (g)</option>
+          <option value="ml">milliliter (ml)</option>
+          <option value="droppar">droppar</option>
+        </select>
+      </div>
+    </div>
+    <label for="ravara">Råvara</label>
+    <select id="ravara"></select>
+    <div class="egen">
+      <div>
+        <label for="densitet">Densitet (g/ml) – förifylld</label>
+        <input id="densitet" type="number" step="any" min="0.01">
+      </div>
+      <div>
+        <label for="dpm">Droppar per ml – förifylld</label>
+        <input id="dpm" type="number" step="any" min="1">
+      </div>
+    </div>
+    <div class="resultat">
+      <div class="ruta"><span class="varde" id="r-g">–</span><span class="enhet">gram (g)</span></div>
+      <div class="ruta"><span class="varde" id="r-ml">–</span><span class="enhet">milliliter (ml)</span></div>
+      <div class="ruta"><span class="varde" id="r-droppar">–</span><span class="enhet">droppar</span></div>
+    </div>
+    <p class="info" id="kalla"></p>
+  </div>
+
+  <div class="kort">
+    <label>Hushållsmått (enligt Organic Makers)</label>
+    <table id="maatt"></table>
+  </div>
+
+  <div class="kort">
+    <label>Alla råvaror</label>
+    <table id="tabell"></table>
+  </div>
+</main>
+
+<script>
+const DATA = /*__DATA__*/;
+const STANDARD_DPM = DATA.standard.droppar_per_ml;
+
+const mangdEl = document.getElementById('mangd');
+const franEl = document.getElementById('fran');
+const ravaraEl = document.getElementById('ravara');
+const densitetEl = document.getElementById('densitet');
+const dpmEl = document.getElementById('dpm');
+const kallaEl = document.getElementById('kalla');
+
+const ravaror = DATA.ingredienser;
+let grupper = {};
+for (const r of ravaror) (grupper[r.kategori] = grupper[r.kategori] || []).push(r);
+for (const kat of Object.keys(grupper)) {
+  const og = document.createElement('optgroup');
+  og.label = kat;
+  for (const r of grupper[kat]) {
+    const o = document.createElement('option');
+    o.value = r.id;
+    o.textContent = `${r.namn} (d=${r.densitet})`;
+    og.appendChild(o);
+  }
+  ravaraEl.appendChild(og);
+}
+
+const maatt = DATA.standard.maatt;
+const maattTabell = document.getElementById('maatt');
+for (const [m, v] of Object.entries(maatt)) {
+  const tr = document.createElement('tr');
+  tr.innerHTML = `<td>${m}</td><td>${v}</td>`;
+  maattTabell.appendChild(tr);
+}
+
+const tabell = document.getElementById('tabell');
+for (const r of ravaror) {
+  const tr = document.createElement('tr');
+  const dpm = r.droppar_per_ml || STANDARD_DPM;
+  tr.innerHTML = `<td>${r.namn}</td><td>${r.densitet}</td><td>${dpm}</td>`;
+  tabell.appendChild(tr);
+}
+tabell.insertBefore(Object.assign(document.createElement('tr'), {innerHTML: '<th>Råvara</th><th>d (g/ml)</th><th>droppar/ml</th>'}), tabell.firstChild);
+
+function aktuell() {
+  return ravaror.find(r => r.id === ravaraEl.value) || ravaror[0];
+}
+
+function fmt(v) {
+  return Number(v.toPrecision(4)).toLocaleString('sv-SE');
+}
+
+function berakna() {
+  const r = aktuell();
+  const d = parseFloat(densitetEl.value) || r.densitet;
+  const dpm = parseFloat(dpmEl.value) || r.droppar_per_ml || STANDARD_DPM;
+  const m = parseFloat(mangdEl.value) || 0;
+  const fran = franEl.value;
+  let ml = fran === 'g' ? m / d : fran === 'ml' ? m : m / dpm;
+  document.getElementById('r-g').textContent = fmt(ml * d);
+  document.getElementById('r-ml').textContent = fmt(ml);
+  document.getElementById('r-droppar').textContent = fmt(ml * dpm);
+}
+
+function fyllRavara() {
+  const r = aktuell();
+  densitetEl.value = r.densitet;
+  dpmEl.value = r.droppar_per_ml || STANDARD_DPM;
+  kallaEl.textContent = 'Källa: ' + r.kalla + `. Standard: 1 droppe = 0,05 ml (${STANDARD_DPM} droppar/ml); Organic Makers droppinsats för eteriska oljor ger ca 25 droppar/ml.`;
+  berakna();
+}
+
+ravaraEl.addEventListener('change', fyllRavara);
+[mangdEl, franEl, densitetEl, dpmEl].forEach(el => el.addEventListener('input', berakna));
+fyllRavara();
+</script>
+</body>
+</html>
